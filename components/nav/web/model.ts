@@ -1,13 +1,5 @@
 export type Role = 'manager' | 'cleaner' | 'comptable';
 export type BadgeKey = 'today' | 'calls' | 'lowStock' | 'tasks' | 'memos';
-export type NavViewKey = 'plaques' | 'binder' | 'night';
-
-export const NAV_VIEWS: { key: NavViewKey; label: string }[] = [
-  { key: 'plaques', label: 'A · Plaques' },
-  { key: 'binder', label: 'B · Intercalaires' },
-  { key: 'night', label: 'C · Veilleuse' },
-];
-
 export interface NavLeaf {
   key: string;
   label: string;
@@ -16,6 +8,7 @@ export interface NavLeaf {
   icon: string;
   badge?: BadgeKey;
   roles?: Role[];
+  hidden?: boolean;
 }
 
 export interface NavSection {
@@ -39,42 +32,36 @@ export const URGENT_BADGES: BadgeKey[] = ['tasks', 'lowStock'];
 export const SECTIONS: NavSection[] = [
   {
     key: 'today', label: "Aujourd'hui", corse: 'Oghje', icon: 'white-balance-sunny',
-    leaves: [{ key: 'today', label: "Aujourd'hui", hint: 'Départs, ménages, arrivées', href: '/', icon: 'white-balance-sunny', badge: 'today' }],
-  },
-  {
-    key: 'stays', label: 'Séjours', corse: 'Sughjorni', icon: 'calendar-range',
     leaves: [
-      { key: 'calendar', label: 'Calendrier', hint: 'Logements jour par jour', href: '/calendar', icon: 'calendar-range' },
-      { key: 'reservations', label: 'Réservations', hint: 'Séjours, blocages, gains', href: '/reservations', icon: 'ticket-outline', badge: 'calls' },
+      { key: 'today', label: "Aujourd'hui", hint: 'Départs, ménages, arrivées', href: '/', icon: 'white-balance-sunny', badge: 'today' },
+      { key: 'planning', label: 'Planning ménage', hint: 'Créneaux par logement', href: '/cleaning', icon: 'broom', roles: ['manager', 'cleaner'], hidden: true },
+      { key: 'tasks', label: 'Tâches', hint: 'Ménage, entretien, réappro.', href: '/tasks', icon: 'checkbox-marked-circle-outline', badge: 'tasks', roles: ['manager', 'cleaner'], hidden: true },
     ],
   },
   {
-    key: 'homes', label: 'Logements', corse: 'Alloghji', icon: 'home-outline',
+    key: 'calendar', label: 'Calendrier', corse: 'Calendariu', icon: 'calendar-range',
+    leaves: [{ key: 'calendar', label: 'Calendrier', hint: 'Logements jour par jour', href: '/calendar', icon: 'calendar-range' }],
+  },
+  {
+    key: 'reservations', label: 'Réservations', corse: 'Riservazioni', icon: 'ticket-outline',
+    leaves: [{ key: 'reservations', label: 'Réservations', hint: 'Séjours, blocages, gains', href: '/reservations', icon: 'ticket-outline', badge: 'calls' }],
+  },
+  {
+    key: 'homes', label: 'Logements', corse: 'Alloghji', icon: 'key-variant',
     leaves: [
-      { key: 'properties', label: 'Tableau des clés', hint: 'Libre, occupé, bloqué', href: '/properties', icon: 'key-variant', roles: ['manager'] },
-      { key: 'inventory', label: 'Inventaire', hint: 'Linge, équipements, consommables', href: '/inventory', icon: 'package-variant', badge: 'lowStock', roles: ['manager'] },
+      { key: 'properties', label: 'Logements', hint: 'Tableau des clés', href: '/properties', icon: 'key-variant', roles: ['manager'] },
+      { key: 'inventory', label: 'Inventaire', hint: 'Linge, équipements, consommables', href: '/inventory', icon: 'package-variant', badge: 'lowStock', roles: ['manager'], hidden: true },
     ],
   },
   {
-    key: 'cleaning', label: 'Ménage', corse: 'Pulizia', icon: 'broom',
+    key: 'menu', label: 'Menu', corse: '', icon: 'dots-grid',
     leaves: [
-      { key: 'planning', label: 'Planning ménage', hint: 'Créneaux par logement', href: '/cleaning', icon: 'broom', roles: ['manager', 'cleaner'] },
-      { key: 'tasks', label: 'Tâches', hint: 'Ménage, entretien, réappro.', href: '/tasks', icon: 'checkbox-marked-circle-outline', badge: 'tasks', roles: ['manager', 'cleaner'] },
+      { key: 'memo', label: 'Mémo', hint: 'Notes et rappels', href: '/memo', icon: 'note-text-outline', badge: 'memos' },
+      { key: 'accounting', label: 'Comptabilité', hint: 'Revenus et tarifs', href: '/accounting', icon: 'chart-bar', roles: ['manager'] },
+      { key: 'roles', label: 'Rôles', hint: "Accès de l'équipe", href: '/roles', icon: 'account-group-outline', roles: ['manager'] },
+      { key: 'settings', label: 'Paramètres', hint: 'Profil et préférences', href: '/settings', icon: 'cog-outline' },
     ],
   },
-  {
-    key: 'money', label: 'Compta', corse: 'Cuntabilità', icon: 'cash-multiple',
-    leaves: [{ key: 'accounting', label: 'Comptabilité', hint: 'Revenus et tarifs', href: '/accounting', icon: 'chart-bar', roles: ['manager'] }],
-  },
-  {
-    key: 'memo', label: 'Mémo', corse: 'Note', icon: 'note-text-outline',
-    leaves: [{ key: 'memo', label: 'Mémo', hint: 'Notes et rappels', href: '/memo', icon: 'note-text-outline', badge: 'memos' }],
-  },
-];
-
-export const FOOTER: NavLeaf[] = [
-  { key: 'roles', label: 'Équipe', hint: "Accès de l'équipe", href: '/roles', icon: 'account-group-outline', roles: ['manager'] },
-  { key: 'settings', label: 'Réglages', hint: 'Profil et préférences', href: '/settings', icon: 'cog-outline' },
 ];
 
 export const ACTIONS: NavLeaf[] = [

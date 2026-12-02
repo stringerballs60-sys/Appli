@@ -19,11 +19,10 @@ export function CommandPalette({ nav, onClose }: { nav: Nav; onClose: () => void
       if (!q.trim()) return true;
       return fold(`${l.label} ${l.hint} ${section ?? ''}`).includes(fold(q.trim()));
     };
-    const pages = nav.sections.flatMap((s) => s.leaves.filter((l) => match(l, `${s.label} ${s.corse}`)).map((l) => ({ leaf: l, section: s.label })));
-    const footer = nav.footer.filter((l) => match(l)).map((l) => ({ leaf: l, section: 'Compte' }));
+    const pages = nav.sections.flatMap((s) => s.leaves.filter((l) => match(l, `${s.label} ${s.corse}`)).map((l) => ({ leaf: l, section: s.key === 'menu' ? 'Menu' : s.label })));
     const actions = nav.actions.filter((l) => match(l)).map((l) => ({ leaf: l, section: 'Action' }));
-    return { pages: [...pages, ...footer], actions };
-  }, [q, nav.sections, nav.footer, nav.actions]);
+    return { pages, actions };
+  }, [q, nav.sections, nav.actions]);
 
   const flat = [...groups.actions, ...groups.pages];
   const ordered = q.trim() ? flat : [...groups.pages, ...groups.actions];

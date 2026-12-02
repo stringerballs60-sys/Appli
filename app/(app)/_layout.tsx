@@ -2,11 +2,14 @@ import { useEffect } from 'react';
 import { Stack, Redirect } from 'expo-router';
 import { useAuthStore } from '@/stores/authStore';
 import { supabase } from '@/services/supabase';
-import { View, ActivityIndicator } from 'react-native';
+import { View, ActivityIndicator, Platform, useWindowDimensions } from 'react-native';
+import { WebShell } from '@/components/nav/web/WebShell';
 import { APP_COLORS } from '@/constants/colors';
 
 export default function AppLayout() {
   const { session, isLoading, setProfile, setMembership, setEffectiveUserId } = useAuthStore();
+  const { width } = useWindowDimensions();
+  const wideWeb = Platform.OS === 'web' && width >= 900;
 
   useEffect(() => {
     if (session?.user) {
@@ -36,5 +39,6 @@ export default function AppLayout() {
 
   if (!session) return <Redirect href="/(auth)/login" />;
 
-  return <Stack screenOptions={{ headerShown: false }} />;
+  const stack = <Stack screenOptions={{ headerShown: false }} />;
+  return wideWeb ? <WebShell>{stack}</WebShell> : stack;
 }

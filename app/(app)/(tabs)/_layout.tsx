@@ -1,3 +1,4 @@
+import { Platform, useWindowDimensions } from 'react-native';
 import { Tabs } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
@@ -8,6 +9,8 @@ export default function TabsLayout() {
   const { t } = useTranslation();
   const membership = useAuthStore((s) => s.membership);
   const isManager = !membership;
+  const { width } = useWindowDimensions();
+  const wideWeb = Platform.OS === 'web' && width >= 900;
 
   return (
     <Tabs
@@ -15,7 +18,7 @@ export default function TabsLayout() {
         headerShown: false,
         tabBarActiveTintColor: APP_COLORS.primary,
         tabBarInactiveTintColor: APP_COLORS.textTertiary,
-        tabBarStyle: {
+        tabBarStyle: wideWeb ? { display: 'none' } : {
           backgroundColor: APP_COLORS.surfaceElevated,
           borderTopColor: APP_COLORS.borderLight,
           borderTopWidth: 1,

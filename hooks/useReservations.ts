@@ -139,6 +139,15 @@ export function useUpdateReservation() {
   });
 }
 
+export function useSetAmounts() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (rows: { id: string; cleaning_amount?: number | null; beds_amount?: number | null; commission_amount?: number | null }[]) =>
+      reservationsService.setAmounts(rows),
+    onSuccess: () => qc.invalidateQueries({ queryKey: [RESERVATIONS_KEY] }),
+  });
+}
+
 export function useUpdateReservationStatus() {
   const qc = useQueryClient();
   return useMutation({

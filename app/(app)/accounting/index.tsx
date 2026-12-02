@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
-import { View, StyleSheet, ScrollView, TouchableOpacity } from 'react-native';
+import { View, StyleSheet, ScrollView, TouchableOpacity, Platform, useWindowDimensions } from 'react-native';
+import { WebAccounting } from '@/components/accounting/web/WebAccounting';
 import { Text, ActivityIndicator } from 'react-native-paper';
 import { LinearGradient } from 'expo-linear-gradient';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
@@ -26,6 +27,12 @@ function fmt(n: number) {
 }
 
 export default function AccountingScreen() {
+  const { width } = useWindowDimensions();
+  if (Platform.OS === 'web' && width >= 900) return <WebAccounting />;
+  return <MobileAccounting />;
+}
+
+function MobileAccounting() {
   const router = useRouter();
   const [selectedYear, setSelectedYear] = useState(new Date().getFullYear());
 

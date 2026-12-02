@@ -215,6 +215,15 @@ export const reservationsService = {
     return data;
   },
 
+  async setAmounts(
+    rows: { id: string; cleaning_amount?: number | null; beds_amount?: number | null; commission_amount?: number | null }[]
+  ): Promise<void> {
+    for (const { id, ...values } of rows) {
+      const { error } = await supabase.from('reservations').update(values).eq('id', id);
+      if (error) throw error;
+    }
+  },
+
   async updateStatus(id: string, status: string): Promise<void> {
     const { error } = await supabase
       .from('reservations')

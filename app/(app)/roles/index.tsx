@@ -1,3 +1,5 @@
+import { WebRoles } from '@/components/roles/web/WebRoles';
+import { Platform as KPlatform, useWindowDimensions as useKWindow } from 'react-native';
 import { useState } from 'react';
 import { View, ScrollView, StyleSheet, TouchableOpacity, Modal } from 'react-native';
 import { Alert } from '@/utils/alert';
@@ -32,6 +34,12 @@ const ROLE_CONFIG: Record<RoleKey, { label: string; labelSingular: string; icon:
 };
 
 export default function RolesScreen() {
+  const { width } = useKWindow();
+  if (KPlatform.OS === 'web' && width >= 900) return <WebRoles />;
+  return <MobileRolesScreen />;
+}
+
+function MobileRolesScreen() {
   const router = useRouter();
   const profile = useAuthStore((s) => s.profile);
   const { data: members, isLoading } = useTeamMembers();

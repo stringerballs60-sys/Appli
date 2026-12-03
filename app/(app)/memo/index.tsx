@@ -1,3 +1,5 @@
+import { WebMemo } from '@/components/memo/web/WebMemo';
+import { Platform as KPlatform, useWindowDimensions as useKWindow } from 'react-native';
 import { useState, useRef, useEffect } from 'react';
 import {
   View,
@@ -75,6 +77,12 @@ function MemoItem({ memo, onDone, onUndone, onDelete }: {
 }
 
 export default function MemoScreen() {
+  const { width } = useKWindow();
+  if (KPlatform.OS === 'web' && width >= 900) return <WebMemo />;
+  return <MobileMemoScreen />;
+}
+
+function MobileMemoScreen() {
   const [text, setText] = useState('');
   const [priority, setPriority] = useState<MemoPriority>('normal');
   const [showDone, setShowDone] = useState(false);

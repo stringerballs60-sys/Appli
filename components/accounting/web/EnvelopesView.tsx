@@ -1,4 +1,6 @@
+import { useState } from 'react';
 import { View, Text, Pressable, StyleSheet } from 'react-native';
+import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { FONTS } from '@/constants/typography';
 import { ChannelBadge } from '@/components/ui/ChannelBadge';
 import { CHANNEL_LABELS } from '@/constants/channels';
@@ -42,7 +44,6 @@ export function EnvelopesView({ ledger, month, onMonth, propertyId, onProperty }
     ['séjours', String(stays)],
     ['nuits', String(ledger.nights)],
     ['par séjour', euros(stays ? ledger.total / stays : 0)],
-    ['par nuit louée', euros(ledger.nights ? ledger.total / ledger.nights : 0)],
   ];
 
   const max = Math.max(1, ...ledger.byMonth.map((m) => m.total));
@@ -50,6 +51,9 @@ export function EnvelopesView({ ledger, month, onMonth, propertyId, onProperty }
   const ceil = Math.ceil(max / step) * step;
   const ticks = Array.from({ length: Math.floor(ceil / step) + 1 }, (_, i) => i * step).filter((_, i, a) => a.length <= 6 || i % 2 === 0);
   const maxProp = Math.max(1, ...ledger.byProperty.map((r) => r.total));
+  const [allHomes, setAllHomes] = useState(false);
+  const homes = allHomes ? ledger.byProperty : ledger.byProperty.slice(0, 3);
+  const hidden = ledger.byProperty.length - 3;
 
   const envelopeLine = (r: (typeof ledger.byProperty)[number], p: Payer) => (
     <Pressable key={r.name} onPress={() => onProperty(propertyId === r.property?.id ? null : r.property?.id ?? null)} style={st.line}>
@@ -148,9 +152,15 @@ export function EnvelopesView({ ledger, month, onMonth, propertyId, onProperty }
         </View>
       </View>
 
-      <View style={st.card}>
+      <Pressable
+        onPress={() => setAllHomes((v) => !v)}
+        style={({ hovered }: any) => [st.card, hovered && { borderColor: '#D6CBB5' }]}
+        accessibilityRole="button"
+        accessibilityState={{ expanded: allHomes }}
+        accessibilityLabel={allHomes ? 'Top logements, replier la liste' : 'Top logements, voir tous les logements'}
+      >
         <View style={st.cardHead}>
-          <Text style={st.cardTitle}>Ce que rapporte chaque logement</Text>
+          <Text style={st.cardTitle}>Top logements</Text>
           <View style={st.legend}>
             {PAYERS.map((p) => (
               <View key={p} style={st.legendItem}>
@@ -161,11 +171,11 @@ export function EnvelopesView({ ledger, month, onMonth, propertyId, onProperty }
           </View>
         </View>
         <View style={{ marginTop: 8 }}>
-          {ledger.byProperty.map((r, i) => {
+          {homes.map((r, i) => {
             const on = propertyId === r.property?.id;
             return (
               <Pressable key={r.name} onPress={() => onProperty(on ? null : r.property?.id ?? null)} style={({ hovered }: any) => [st.rank, (on || hovered) && { backgroundColor: '#F7F1E4' }]}>
-                <Text style={st.rankN}>{i + 1}</Text>
+                <Text style={[st.rankN, i < 3 && st.rankTop]}>{i + 1}</Text>
                 <View style={{ width: 170 }}>
                   <Text style={st.rankName} numberOfLines={1}>{r.name}</Text>
                   <Text style={st.rankMeta}>{r.stays} séjours · {r.nights} nuits</Text>
@@ -176,15 +186,18 @@ export function EnvelopesView({ ledger, month, onMonth, propertyId, onProperty }
                   </View>
                 </View>
                 {r.missing > 0 ? <Text style={st.missing}>{r.missing} com. à saisir</Text> : <View style={{ width: 100 }} />}
-                <View style={{ width: 96, alignItems: 'flex-end' }}>
-                  <Text style={st.rankValue}>{euros(r.total)}</Text>
-                  <Text style={st.rankMeta}>{euros(r.nights ? r.total / r.nights : 0)} / nuit</Text>
-                </View>
+                <Text style={[st.rankValue, { width: 90, textAlign: 'right' }]}>{euros(r.total)}</Text>
               </Pressable>
             );
           })}
         </View>
-      </View>
+        {hidden > 0 && (
+          <View style={st.more}>
+            <Text style={st.moreText}>{allHomes ? 'Replier' : `Voir les ${ledger.byProperty.length} logements`}</Text>
+            <MaterialCommunityIcons name={allHomes ? 'chevron-up' : 'chevron-down'} size={18} color={E.encre} />
+          </View>
+        )}
+      </Pressable>
     </View>
   );
 }
@@ -241,5 +254,8 @@ const st = StyleSheet.create({
   track: { flex: 1, height: 10, borderRadius: 5, backgroundColor: '#F1EADC', overflow: 'hidden' },
   trackFill: { height: 10, borderRadius: 5, overflow: 'hidden', flexDirection: 'row' },
   missing: { width: 100, fontFamily: FONTS.readable, fontStyle: 'italic', fontSize: 12, color: '#9A6B12', textAlign: 'right' },
+  rankTop: { color: E.encre },
+  more: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4, marginTop: 8, paddingTop: 10, borderTopWidth: 1, borderTopColor: '#EEE7D8' },
+  moreText: { fontFamily: FONTS.readableBold, fontSize: 13, color: E.encre },
   rankValue: { fontFamily: FONTS.readableBold, fontSize: 14, color: E.encre, fontVariant: ['tabular-nums'] },
 });

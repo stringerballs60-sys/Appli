@@ -11,7 +11,10 @@ const E = {
   papier: '#FFFDF8',
   encre: '#2A2418',
   doux: '#6B6355',
+  grille: '#EEE7D8',
 };
+const CHART_H = 190;
+const PAYERS: Payer[] = ['platform', 'owner', 'onsite'];
 
 function Envelope({ payer, total, children, tilt }: { payer: Payer; total: number; children: React.ReactNode; tilt: number }) {
   const color = PAYER_COLORS[payer];
@@ -34,8 +37,27 @@ function Envelope({ payer, total, children, tilt }: { payer: Payer; total: numbe
 
 export function EnvelopesView({ ledger, month, onMonth, propertyId, onProperty }: ComptaViewProps) {
   const top = (p: Payer) => ledger.byProperty.filter((r) => r.split[p] > 0).sort((a, b) => b.split[p] - a.split[p]).slice(0, 5);
-  const maxMonth = Math.max(1, ...ledger.byMonth.map((m) => m.total));
-  const allMonths = ledger.byMonth;
+  const stays = ledger.lines.length;
+  const kpis: [string, string][] = [
+    ['séjours', String(stays)],
+    ['nuits', String(ledger.nights)],
+    ['par séjour', euros(stays ? ledger.total / stays : 0)],
+    ['par nuit louée', euros(ledger.nights ? ledger.total / ledger.nights : 0)],
+  ];
+
+  const max = Math.max(1, ...ledger.byMonth.map((m) => m.total));
+  const step = max > 4000 ? 1000 : max > 2000 ? 500 : max > 800 ? 200 : 100;
+  const ceil = Math.ceil(max / step) * step;
+  const ticks = Array.from({ length: Math.floor(ceil / step) + 1 }, (_, i) => i * step).filter((_, i, a) => a.length <= 6 || i % 2 === 0);
+  const maxProp = Math.max(1, ...ledger.byProperty.map((r) => r.total));
+
+  const envelopeLine = (r: (typeof ledger.byProperty)[number], p: Payer) => (
+    <Pressable key={r.name} onPress={() => onProperty(propertyId === r.property?.id ? null : r.property?.id ?? null)} style={st.line}>
+      <View style={[st.dot, { backgroundColor: r.property?.color ?? '#999' }]} />
+      <Text style={st.lineName} numberOfLines={1}>{r.name}</Text>
+      <Text style={st.lineValue}>{euros(r.split[p])}</Text>
+    </Pressable>
+  );
 
   return (
     <View style={st.wrap}>
@@ -43,14 +65,24 @@ export function EnvelopesView({ ledger, month, onMonth, propertyId, onProperty }
         <View>
           <Text style={st.label}>{month ? 'Total du mois' : 'Total de la saison'}</Text>
           <Text style={st.big}>{euros(ledger.total)}</Text>
+          {ledger.estimatedTotal > 0 && <Text style={st.estimate}>dont ≈ {euros(ledger.estimatedTotal)} estimés d'après les tarifs</Text>}
         </View>
-        <Text style={st.headNote}>
-          {ledger.cleaning > 0 && `${euros(ledger.cleaning)} de ménages`}
-          {ledger.beds > 0 && ` · ${euros(ledger.beds)} de lits`}
-          {ledger.commission > 0 && ` · ${euros(ledger.commission)} de commissions`}
-          {ledger.estimatedTotal > 0 && `\ndont ≈ ${euros(ledger.estimatedTotal)} estimés d'après les tarifs`}
-        </Text>
+        <View style={st.kpis}>
+          {kpis.map(([k, v]) => (
+            <View key={k} style={st.kpi}>
+              <Text style={st.kpiValue}>{v}</Text>
+              <Text style={st.kpiLabel}>{k}</Text>
+            </View>
+          ))}
+        </View>
       </View>
+      <Text style={st.headNote}>
+        {[
+          ledger.cleaning > 0 && `${euros(ledger.cleaning)} de ménages`,
+          ledger.beds > 0 && `${euros(ledger.beds)} de lits`,
+          ledger.commission > 0 && `${euros(ledger.commission)} de commissions`,
+        ].filter(Boolean).join(' · ')}
+      </Text>
 
       <View style={st.envelopes}>
         <Envelope payer="platform" total={ledger.split.platform} tilt={-3}>
@@ -58,70 +90,100 @@ export function EnvelopesView({ ledger, month, onMonth, propertyId, onProperty }
             <View key={c.channel} style={st.line}>
               <ChannelBadge channel={c.channel} size={16} />
               <Text style={st.lineName}>{CHANNEL_LABELS[c.channel]}</Text>
+              <Text style={st.lineMeta}>{c.stays} séj.</Text>
               <Text style={st.lineValue}>{euros(c.total)}</Text>
             </View>
           ))}
           {ledger.byChannel.length === 0 && <Text style={st.none}>Rien pour l'instant</Text>}
         </Envelope>
         <Envelope payer="owner" total={ledger.split.owner} tilt={2}>
-          {top('owner').map((r) => (
-            <Pressable key={r.name} onPress={() => onProperty(propertyId === r.property?.id ? null : r.property?.id ?? null)} style={st.line}>
-              <View style={[st.dot, { backgroundColor: r.property?.color ?? '#999' }]} />
-              <Text style={st.lineName} numberOfLines={1}>{r.name}</Text>
-              <Text style={st.lineValue}>{euros(r.split.owner)}</Text>
-            </Pressable>
-          ))}
+          {top('owner').map((r) => envelopeLine(r, 'owner'))}
           {top('owner').length === 0 && <Text style={st.none}>Rien pour l'instant</Text>}
         </Envelope>
         <Envelope payer="onsite" total={ledger.split.onsite} tilt={-1.5}>
-          {top('onsite').map((r) => (
-            <Pressable key={r.name} onPress={() => onProperty(propertyId === r.property?.id ? null : r.property?.id ?? null)} style={st.line}>
-              <View style={[st.dot, { backgroundColor: r.property?.color ?? '#999' }]} />
-              <Text style={st.lineName} numberOfLines={1}>{r.name}</Text>
-              <Text style={st.lineValue}>{euros(r.split.onsite)}</Text>
-            </Pressable>
-          ))}
+          {top('onsite').map((r) => envelopeLine(r, 'onsite'))}
           {top('onsite').length === 0 && <Text style={st.none}>Rien pour l'instant</Text>}
         </Envelope>
       </View>
 
-      <Text style={st.section}>Mois par mois</Text>
-      <View style={st.months}>
-        {allMonths.map((m) => {
-          const on = month === m.key;
-          return (
-            <Pressable key={m.key} onPress={() => onMonth(on ? null : m.key)} style={({ hovered }: any) => [st.month, on && st.monthOn, hovered && !on && { backgroundColor: '#FBF7EE' }]}>
-              <Text style={[st.monthName, on && { color: '#FFFFFF' }]}>{m.short}</Text>
-              <View style={st.monthBar}>
-                {(['platform', 'owner', 'onsite'] as Payer[]).map((p) => (
-                  <View key={p} style={{ height: (m.split[p] / maxMonth) * 70, backgroundColor: PAYER_COLORS[p], opacity: on ? 1 : 0.85 }} />
-                ))}
-              </View>
-              <Text style={[st.monthValue, on && { color: '#FFFFFF' }]}>{m.total > 0 ? euros(m.total) : '—'}</Text>
-            </Pressable>
-          );
-        })}
+      <View style={st.card}>
+        <View style={st.cardHead}>
+          <Text style={st.cardTitle}>Mois par mois</Text>
+          <Text style={st.cardHint}>clic sur un mois = filtrer la page</Text>
+        </View>
+        <View style={st.chart}>
+          <View style={st.axis}>
+            {ticks.map((t) => (
+              <Text key={t} style={[st.tick, { top: CHART_H - (t / ceil) * CHART_H - 7 }]}>{t.toLocaleString('fr-FR').replace(/ /g, ' ')}</Text>
+            ))}
+          </View>
+          <View style={{ flex: 1 }}>
+            {ticks.map((t) => <View key={t} style={[st.gridLine, { top: CHART_H - (t / ceil) * CHART_H }]} />)}
+            <View style={st.bars}>
+              {ledger.byMonth.map((m) => {
+                const on = month === m.key;
+                const dim = !!month && !on;
+                return (
+                  <Pressable key={m.key} onPress={() => onMonth(on ? null : m.key)} style={st.barCol} accessibilityLabel={`${m.label} : ${euros(m.total)}`}>
+                    {({ hovered }: any) => (
+                      <>
+                        <Text style={[st.barValue, (hovered || on) && { color: E.encre }]}>{m.total > 0 ? euros(m.total) : ''}</Text>
+                        <View style={[st.bar, { height: (m.total / ceil) * CHART_H, opacity: dim ? 0.35 : 1 }]}>
+                          {(['onsite', 'owner', 'platform'] as Payer[]).map((p) => (
+                            <View key={p} style={{ flex: m.split[p], backgroundColor: PAYER_COLORS[p] }} />
+                          ))}
+                        </View>
+                      </>
+                    )}
+                  </Pressable>
+                );
+              })}
+            </View>
+            <View style={st.monthRow}>
+              {ledger.byMonth.map((m) => (
+                <Text key={m.key} style={[st.monthLabel, month === m.key && { color: E.encre, fontFamily: FONTS.readableBold }]}>{m.short}</Text>
+              ))}
+            </View>
+          </View>
+        </View>
       </View>
 
-      <Text style={st.section}>Par logement</Text>
-      <View style={st.table}>
-        {ledger.byProperty.map((r) => {
-          const on = propertyId === r.property?.id;
-          return (
-            <Pressable key={r.name} onPress={() => onProperty(on ? null : r.property?.id ?? null)} style={({ hovered }: any) => [st.propRow, (on || hovered) && { backgroundColor: '#FBF7EE' }]}>
-              <View style={[st.dot, { backgroundColor: r.property?.color ?? '#999' }]} />
-              <Text style={st.propName} numberOfLines={1}>{r.name}</Text>
-              <Text style={st.propMeta}>{r.stays} séj. · {r.nights} n.</Text>
-              <View style={st.propBar}>
-                {(['platform', 'owner', 'onsite'] as Payer[]).map((p) => (
-                  <View key={p} style={{ flex: r.split[p], backgroundColor: PAYER_COLORS[p] }} />
-                ))}
+      <View style={st.card}>
+        <View style={st.cardHead}>
+          <Text style={st.cardTitle}>Ce que rapporte chaque logement</Text>
+          <View style={st.legend}>
+            {PAYERS.map((p) => (
+              <View key={p} style={st.legendItem}>
+                <View style={[st.legendDot, { backgroundColor: PAYER_COLORS[p] }]} />
+                <Text style={st.legendText}>{PAYER_NAMES[p]}</Text>
               </View>
-              {r.missing > 0 ? <Text style={st.propMissing}>{r.missing} com. à saisir</Text> : <View style={{ width: 96 }} />}
-              <Text style={st.propValue}>{euros(r.total)}</Text>
-            </Pressable>
-          );
-        })}
+            ))}
+          </View>
+        </View>
+        <View style={{ marginTop: 8 }}>
+          {ledger.byProperty.map((r, i) => {
+            const on = propertyId === r.property?.id;
+            return (
+              <Pressable key={r.name} onPress={() => onProperty(on ? null : r.property?.id ?? null)} style={({ hovered }: any) => [st.rank, (on || hovered) && { backgroundColor: '#F7F1E4' }]}>
+                <Text style={st.rankN}>{i + 1}</Text>
+                <View style={{ width: 170 }}>
+                  <Text style={st.rankName} numberOfLines={1}>{r.name}</Text>
+                  <Text style={st.rankMeta}>{r.stays} séjours · {r.nights} nuits</Text>
+                </View>
+                <View style={st.track}>
+                  <View style={[st.trackFill, { width: `${(r.total / maxProp) * 100}%` }]}>
+                    {PAYERS.map((p) => <View key={p} style={{ flex: r.split[p], backgroundColor: PAYER_COLORS[p] }} />)}
+                  </View>
+                </View>
+                {r.missing > 0 ? <Text style={st.missing}>{r.missing} com. à saisir</Text> : <View style={{ width: 100 }} />}
+                <View style={{ width: 96, alignItems: 'flex-end' }}>
+                  <Text style={st.rankValue}>{euros(r.total)}</Text>
+                  <Text style={st.rankMeta}>{euros(r.nights ? r.total / r.nights : 0)} / nuit</Text>
+                </View>
+              </Pressable>
+            );
+          })}
+        </View>
       </View>
     </View>
   );
@@ -129,37 +191,55 @@ export function EnvelopesView({ ledger, month, onMonth, propertyId, onProperty }
 
 const st = StyleSheet.create({
   wrap: { padding: 24, gap: 14 },
-  head: { flexDirection: 'row', alignItems: 'flex-end', gap: 24 },
+  head: { flexDirection: 'row', alignItems: 'flex-end', gap: 28 },
   label: { fontFamily: FONTS.readable, fontSize: 13, color: E.doux },
-  big: { fontFamily: FONTS.stubSerif, fontSize: 46, color: E.encre, lineHeight: 50 },
-  headNote: { fontFamily: FONTS.readable, fontSize: 13, color: E.doux, lineHeight: 19, paddingBottom: 4 },
-  envelopes: { flexDirection: 'row', gap: 16, marginTop: 6 },
+  big: { fontFamily: FONTS.stubSerif, fontSize: 48, color: E.encre, lineHeight: 52 },
+  estimate: { fontFamily: FONTS.readable, fontStyle: 'italic', fontSize: 12, color: E.doux },
+  kpis: { flex: 1, flexDirection: 'row', justifyContent: 'flex-end', gap: 0, paddingBottom: 4 },
+  kpi: { borderLeftWidth: 1, borderLeftColor: '#DDD3BF', paddingHorizontal: 16, minWidth: 96 },
+  kpiValue: { fontFamily: FONTS.readableBold, fontSize: 20, color: E.encre, fontVariant: ['tabular-nums'] },
+  kpiLabel: { fontFamily: FONTS.readable, fontSize: 12, color: E.doux },
+  headNote: { fontFamily: FONTS.readable, fontSize: 13, color: E.doux, marginTop: -6 },
+  envelopes: { flexDirection: 'row', gap: 16, marginTop: 4 },
   env: { flex: 1, minWidth: 0 },
   flapWrap: { height: 34, overflow: 'hidden', alignItems: 'center' },
   flap: { width: 0, height: 0, borderLeftWidth: 200, borderRightWidth: 200, borderBottomWidth: 34, borderLeftColor: 'transparent', borderRightColor: 'transparent', borderBottomColor: E.kraftFonce },
   envBody: { backgroundColor: E.kraft, borderRadius: 4, borderTopLeftRadius: 0, borderTopRightRadius: 0, padding: 18, minHeight: 210, boxShadow: '0 2px 0 rgba(0,0,0,0.05), 0 8px 18px rgba(42,36,24,0.10)' } as any,
-  stamp: { alignSelf: 'flex-start', borderWidth: 2.5, borderRadius: 6, paddingHorizontal: 12, paddingVertical: 6, borderStyle: 'solid', backgroundColor: 'rgba(255,253,248,0.35)' },
+  stamp: { alignSelf: 'flex-start', borderWidth: 2.5, borderRadius: 6, paddingHorizontal: 12, paddingVertical: 6, backgroundColor: 'rgba(255,253,248,0.35)' },
   stampName: { fontFamily: FONTS.readableBold, fontSize: 11, letterSpacing: 1, textTransform: 'uppercase' },
   stampValue: { fontFamily: FONTS.readableBold, fontSize: 26, fontVariant: ['tabular-nums'], lineHeight: 30 },
   envHint: { fontFamily: FONTS.readable, fontSize: 12, color: E.doux, marginTop: 10 },
   envList: { marginTop: 10, gap: 2 },
   line: { flexDirection: 'row', alignItems: 'center', gap: 8, height: 28, borderBottomWidth: 1, borderBottomColor: 'rgba(107,99,85,0.18)', borderStyle: 'dashed' },
   lineName: { flex: 1, fontFamily: FONTS.readable, fontSize: 13, color: E.encre },
+  lineMeta: { fontFamily: FONTS.readable, fontSize: 12, color: E.doux, fontVariant: ['tabular-nums'] },
   lineValue: { fontFamily: FONTS.readableBold, fontSize: 13, color: E.encre, fontVariant: ['tabular-nums'] },
   none: { fontFamily: FONTS.readable, fontStyle: 'italic', fontSize: 13, color: E.doux },
   dot: { width: 8, height: 8, borderRadius: 4 },
-  section: { fontFamily: FONTS.readableBold, fontSize: 15, color: E.encre, marginTop: 14 },
-  months: { flexDirection: 'row', gap: 6 },
-  month: { flex: 1, alignItems: 'center', backgroundColor: E.papier, borderRadius: 10, paddingVertical: 10, gap: 6, borderWidth: 1, borderColor: '#E6DFD1' },
-  monthOn: { backgroundColor: '#0F2240', borderColor: '#0F2240' },
-  monthName: { fontFamily: FONTS.readableBold, fontSize: 12, color: E.encre },
-  monthBar: { width: 22, height: 72, justifyContent: 'flex-end', borderRadius: 3, overflow: 'hidden', backgroundColor: 'rgba(107,99,85,0.08)' },
-  monthValue: { fontFamily: FONTS.readable, fontSize: 11.5, color: E.doux, fontVariant: ['tabular-nums'] },
-  table: { backgroundColor: E.papier, borderRadius: 12, borderWidth: 1, borderColor: '#E6DFD1', overflow: 'hidden' },
-  propRow: { flexDirection: 'row', alignItems: 'center', gap: 10, height: 42, paddingHorizontal: 14, borderBottomWidth: 1, borderBottomColor: '#F0EADD' },
-  propName: { width: 170, fontFamily: FONTS.readableBold, fontSize: 13.5, color: E.encre },
-  propMeta: { width: 100, fontFamily: FONTS.readable, fontSize: 12, color: E.doux, fontVariant: ['tabular-nums'] },
-  propBar: { flex: 1, height: 8, borderRadius: 4, overflow: 'hidden', flexDirection: 'row', backgroundColor: '#EFE9DC' },
-  propMissing: { width: 96, fontFamily: FONTS.readable, fontStyle: 'italic', fontSize: 12, color: '#9A6B12', textAlign: 'right' },
-  propValue: { width: 86, fontFamily: FONTS.readableBold, fontSize: 14, color: E.encre, textAlign: 'right', fontVariant: ['tabular-nums'] },
+  card: { backgroundColor: E.papier, borderRadius: 14, padding: 18, borderWidth: 1, borderColor: '#E6DFD1', marginTop: 6 },
+  cardHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  cardTitle: { fontFamily: FONTS.readableBold, fontSize: 15, color: E.encre },
+  cardHint: { fontFamily: FONTS.readable, fontSize: 12, color: E.doux },
+  legend: { flexDirection: 'row', gap: 14 },
+  legendItem: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  legendDot: { width: 10, height: 10, borderRadius: 2 },
+  legendText: { fontFamily: FONTS.readable, fontSize: 12, color: E.doux },
+  chart: { flexDirection: 'row', marginTop: 26, gap: 8 },
+  axis: { width: 44, height: CHART_H },
+  tick: { position: 'absolute', right: 0, fontFamily: FONTS.readable, fontSize: 11, color: '#A79E8C', fontVariant: ['tabular-nums'] },
+  gridLine: { position: 'absolute', left: 0, right: 0, height: 1, backgroundColor: E.grille },
+  bars: { height: CHART_H, flexDirection: 'row', alignItems: 'flex-end', gap: 12, paddingHorizontal: 6 },
+  barCol: { flex: 1, height: CHART_H, justifyContent: 'flex-end', alignItems: 'center', cursor: 'pointer' as any },
+  barValue: { fontFamily: FONTS.readableBold, fontSize: 11, color: E.doux, marginBottom: 4, fontVariant: ['tabular-nums'] },
+  bar: { width: '70%', maxWidth: 46, borderTopLeftRadius: 4, borderTopRightRadius: 4, overflow: 'hidden', transitionProperty: 'opacity', transitionDuration: '150ms' } as any,
+  monthRow: { flexDirection: 'row', gap: 12, paddingHorizontal: 6, marginTop: 6 },
+  monthLabel: { flex: 1, textAlign: 'center', fontFamily: FONTS.readable, fontSize: 12, color: E.doux },
+  rank: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 8, paddingHorizontal: 8, marginHorizontal: -8, borderRadius: 8 },
+  rankN: { width: 18, fontFamily: FONTS.readableBold, fontSize: 13, color: '#A79E8C', fontVariant: ['tabular-nums'] },
+  rankName: { fontFamily: FONTS.readableBold, fontSize: 13.5, color: E.encre },
+  rankMeta: { fontFamily: FONTS.readable, fontSize: 11.5, color: E.doux, fontVariant: ['tabular-nums'] },
+  track: { flex: 1, height: 10, borderRadius: 5, backgroundColor: '#F1EADC', overflow: 'hidden' },
+  trackFill: { height: 10, borderRadius: 5, overflow: 'hidden', flexDirection: 'row' },
+  missing: { width: 100, fontFamily: FONTS.readable, fontStyle: 'italic', fontSize: 12, color: '#9A6B12', textAlign: 'right' },
+  rankValue: { fontFamily: FONTS.readableBold, fontSize: 14, color: E.encre, fontVariant: ['tabular-nums'] },
 });

@@ -2,40 +2,25 @@ import { useEffect, useMemo, useState } from 'react';
 import { View, Text, Pressable, ScrollView, StyleSheet, ActivityIndicator } from 'react-native';
 import { useRouter } from 'expo-router';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import { FONTS } from '@/constants/typography';
 import { useReservations } from '@/hooks/useReservations';
 import { useProperties } from '@/hooks/useProperties';
 import { getCurrentSeason } from '@/constants/season';
 import { Property, Reservation } from '@/types';
-import { COMPTA_VIEWS, ComptaView, buildLedger, downloadText, ledgerCsv, monthLabel, seasonYears } from './model';
+import { buildLedger, downloadText, ledgerCsv, monthLabel, seasonYears } from './model';
 import { CompletePanel } from './CompletePanel';
-import { LedgerView } from './LedgerView';
 import { EnvelopesView } from './EnvelopesView';
-import { SeasonReportView } from './SeasonReportView';
 
-const VIEW_STORE = 'kaza_compta_view';
 const NUIT = '#0F2240';
 
 export function WebAccounting() {
   const router = useRouter();
   const { data: reservations, isLoading, isError, refetch } = useReservations({ kind: 'stay' });
   const { data: properties } = useProperties();
-  const [view, setView] = useState<ComptaView>('ledger');
   const [year, setYear] = useState<number>(getCurrentSeason().year);
   const [month, setMonth] = useState<string | null>(null);
   const [propertyId, setPropertyId] = useState<string | null>(null);
   const [withEstimates, setWithEstimates] = useState(true);
-
-  useEffect(() => {
-    AsyncStorage.getItem(VIEW_STORE).then((v) => {
-      if (v === 'ledger' || v === 'envelopes' || v === 'season') setView(v);
-    }).catch(() => {});
-  }, []);
-  const chooseView = (v: ComptaView) => {
-    setView(v);
-    AsyncStorage.setItem(VIEW_STORE, v).catch(() => {});
-  };
 
   const propertiesById = useMemo(() => new Map<string, Property>((properties ?? []).map((p) => [p.id, p])), [properties]);
   const years = useMemo(() => {
@@ -121,23 +106,13 @@ export function WebAccounting() {
             <View style={st.empty}><Text style={st.emptyText}>Aucun séjour en {year}.</Text></View>
           ) : (
             <ScrollView contentContainerStyle={{ paddingBottom: 80 }}>
-              {view === 'ledger' && <LedgerView {...props} />}
-              {view === 'envelopes' && <EnvelopesView {...props} />}
-              {view === 'season' && <SeasonReportView {...props} />}
+              <EnvelopesView {...props} />
             </ScrollView>
           )}
         </View>
         <CompletePanel ledger={ledger} year={year} onExport={exportCsv} />
       </View>
 
-      <View style={st.switcher}>
-        <Text style={st.switchLabel}>Version à tester :</Text>
-        {COMPTA_VIEWS.map((v) => (
-          <Pressable key={v.key} onPress={() => chooseView(v.key)} style={[st.switchBtn, view === v.key && st.switchBtnOn]}>
-            <Text style={[st.switchText, view === v.key && { color: '#FFFFFF' }]}>{v.label}</Text>
-          </Pressable>
-        ))}
-      </View>
     </View>
   );
 }
@@ -165,12 +140,4 @@ const st = StyleSheet.create({
   emptyText: { fontFamily: FONTS.readable, fontSize: 15, color: '#6B6355' },
   retry: { backgroundColor: NUIT, borderRadius: 8, paddingHorizontal: 16, height: 36, justifyContent: 'center' },
   retryText: { fontFamily: FONTS.readableBold, color: '#FFFFFF' },
-  switcher: {
-    position: 'absolute', left: 16, bottom: 16, flexDirection: 'row', alignItems: 'center', gap: 4,
-    backgroundColor: '#FFFFFF', borderRadius: 10, padding: 5, paddingLeft: 12, boxShadow: '0 6px 20px rgba(15,34,64,0.18)',
-  } as any,
-  switchLabel: { fontFamily: FONTS.readable, fontSize: 12, color: '#5B6472', marginRight: 4 },
-  switchBtn: { paddingHorizontal: 10, paddingVertical: 6, borderRadius: 6 },
-  switchBtnOn: { backgroundColor: NUIT },
-  switchText: { fontFamily: FONTS.readableBold, fontSize: 12, color: NUIT },
 });

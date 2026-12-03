@@ -5,13 +5,6 @@ import { channelOf, CHANNEL_LABELS } from '@/constants/channels';
 import { bedsFor, cleaningFor, commissionApplies, splitByPayer, MONTHS_SHORT } from '@/constants/tariffs';
 import { getSeason } from '@/constants/season';
 
-export type ComptaView = 'ledger' | 'envelopes' | 'season';
-export const COMPTA_VIEWS: { key: ComptaView; label: string }[] = [
-  { key: 'ledger', label: 'A · Livre de recettes' },
-  { key: 'envelopes', label: 'B · Enveloppes' },
-  { key: 'season', label: 'C · Relevé de saison' },
-];
-
 export const PAYER_COLORS: Record<Payer, string> = { platform: '#B4453A', owner: '#1E7A78', onsite: '#9A6B12' };
 export const PAYER_NAMES: Record<Payer, string> = { platform: 'Via plateformes', owner: 'Directs', onsite: 'Sur place' };
 export const PAYER_HINTS: Record<Payer, string> = {

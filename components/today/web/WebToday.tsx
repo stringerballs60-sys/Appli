@@ -14,6 +14,7 @@ import { VIEWS, ViewKey, buildToday, dayTitle, shiftDay, toISO, shortDay, hhmm }
 import { SheetView } from './SheetView';
 import { TourView } from './TourView';
 import { HoursView } from './HoursView';
+import { TodaySearch } from './TodaySearch';
 
 const VIEW_STORE = 'kaza_today_view';
 
@@ -103,6 +104,8 @@ export function WebToday() {
             <Text style={s.todayText}>Revenir à aujourd’hui</Text>
           </Pressable>
         ) : null}
+        <View style={{ width: 8 }} />
+        <TodaySearch today={today} />
         <View style={{ flex: 1 }} />
         <Count n={model.departures.length} label="départ" />
         <Count n={cleaningsLeft} label={cleaningsLeft > 1 ? 'ménages à faire' : 'ménage à faire'} invariable tone={model.cleanings.some((c) => c.turnover && !c.cleaningDone) ? 'alert' : undefined} />
@@ -211,7 +214,7 @@ function Count({ n, label, tone, invariable }: { n: number; label: string; tone?
 
 const s = StyleSheet.create({
   root: { flex: 1, backgroundColor: CAL.blanc },
-  top: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: CAL.nuit, paddingHorizontal: 16, height: 68 },
+  top: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: CAL.nuit, paddingHorizontal: 16, height: 68, zIndex: 30 },
   navBtn: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
   navHover: { backgroundColor: CAL.nuitSoft },
   kicker: { fontFamily: CAL.font, fontSize: 12, color: 'rgba(255,255,255,0.6)' },

@@ -7,7 +7,7 @@ import { useLowStockAlerts } from '@/hooks/useInventory';
 import { useTasksCountToday } from '@/hooks/useTasks';
 import { usePendingMemos } from '@/hooks/useMemos';
 import { Alert } from '@/utils/alert';
-import { ACTIONS, BadgeKey, NavLeaf, Role, SECTIONS, TAB_PATHS, allowed, findActive } from './model';
+import { BadgeKey, NavLeaf, Role, SECTIONS, TAB_PATHS, allowed, findActive } from './model';
 
 export function useNav() {
   const router = useRouter();
@@ -36,7 +36,6 @@ export function useNav() {
     () => SECTIONS.map((s) => ({ ...s, leaves: s.leaves.filter((l) => allowed(l, role)) })).filter((s) => s.leaves.length > 0),
     [role]
   );
-  const actions = useMemo(() => ACTIONS.filter((l) => allowed(l, role)), [role]);
   const allLeaves = useMemo(() => sections.flatMap((s) => s.leaves), [sections]);
 
   const activeLeaf = findActive(pathname, allLeaves);
@@ -67,7 +66,7 @@ export function useNav() {
   const name = profile?.full_name || user?.email?.split('@')[0] || 'Moi';
   const roleLabel = role === 'manager' ? 'Gérant' : role === 'cleaner' ? 'Aide ménagère' : 'Comptable';
 
-  return { sections, actions, allLeaves, activeLeaf, activeSection, counts, countOf, sectionCount, go, signOut, name, roleLabel, role };
+  return { sections, allLeaves, activeLeaf, activeSection, counts, countOf, sectionCount, go, signOut, name, roleLabel, role };
 }
 
 export type Nav = ReturnType<typeof useNav>;

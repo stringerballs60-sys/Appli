@@ -17,6 +17,7 @@ export interface NavSection {
   corse: string;
   icon: string;
   leaves: NavLeaf[];
+  more?: boolean;
 }
 
 export const BADGE_LABELS: Record<BadgeKey, (n: number) => string> = {
@@ -53,22 +54,14 @@ export const SECTIONS: NavSection[] = [
       { key: 'inventory', label: 'Inventaire', hint: 'Linge, équipements, consommables', href: '/inventory', icon: 'package-variant', badge: 'lowStock', roles: ['manager'], hidden: true },
     ],
   },
-  {
-    key: 'menu', label: 'Menu', corse: '', icon: 'dots-grid',
-    leaves: [
-      { key: 'memo', label: 'Mémo', hint: 'Notes et rappels', href: '/memo', icon: 'note-text-outline', badge: 'memos' },
-      { key: 'accounting', label: 'Comptabilité', hint: 'Revenus et tarifs', href: '/accounting', icon: 'chart-bar', roles: ['manager'] },
-      { key: 'roles', label: 'Rôles', hint: "Accès de l'équipe", href: '/roles', icon: 'account-group-outline', roles: ['manager'] },
-      { key: 'settings', label: 'Paramètres', hint: 'Profil et préférences', href: '/settings', icon: 'cog-outline' },
-    ],
-  },
-];
-
-export const ACTIONS: NavLeaf[] = [
-  { key: 'new-resa', label: 'Nouvelle réservation', hint: 'Action', href: '/reservations/new', icon: 'plus', roles: ['manager'] },
-  { key: 'new-block', label: 'Bloquer des dates', hint: 'Action', href: '/reservations/block', icon: 'lock-outline', roles: ['manager'] },
-  { key: 'new-task', label: 'Nouvelle tâche', hint: 'Action', href: '/tasks/new', icon: 'checkbox-marked-circle-plus-outline', roles: ['manager', 'cleaner'] },
-  { key: 'new-property', label: 'Nouveau logement', hint: 'Action', href: '/properties/new', icon: 'home-plus-outline', roles: ['manager'] },
+  { key: 'memo', label: 'Mémo', corse: '', icon: 'note-text-outline', more: true,
+    leaves: [{ key: 'memo', label: 'Mémo', hint: 'Notes et rappels', href: '/memo', icon: 'note-text-outline', badge: 'memos' }] },
+  { key: 'accounting', label: 'Comptabilité', corse: '', icon: 'cash-multiple', more: true,
+    leaves: [{ key: 'accounting', label: 'Comptabilité', hint: 'Revenus, enveloppes, export', href: '/accounting', icon: 'cash-multiple', roles: ['manager'] }] },
+  { key: 'roles', label: 'Rôles', corse: '', icon: 'account-group-outline', more: true,
+    leaves: [{ key: 'roles', label: 'Rôles', hint: "Accès de l'équipe", href: '/roles', icon: 'account-group-outline', roles: ['manager'] }] },
+  { key: 'settings', label: 'Paramètres', corse: '', icon: 'cog-outline', more: true,
+    leaves: [{ key: 'settings', label: 'Paramètres', hint: 'Profil et préférences', href: '/settings', icon: 'cog-outline' }] },
 ];
 
 export const TAB_PATHS = ['/', '/calendar', '/reservations', '/properties', '/menu'];
@@ -84,4 +77,3 @@ export function findActive(pathname: string, leaves: NavLeaf[]): NavLeaf | undef
   return best;
 }
 
-export const fold = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();

@@ -1,3 +1,5 @@
+import { WebSettings } from '@/components/settings/web/WebSettings';
+import { useWindowDimensions as useKWindow } from 'react-native';
 import { useState, useEffect, useCallback } from 'react';
 import { View, StyleSheet, ScrollView, TouchableOpacity, Platform } from 'react-native';
 import { Alert } from '@/utils/alert';
@@ -57,6 +59,12 @@ function SectionLabel({ text }: { text: string }) {
 }
 
 export default function SettingsScreen() {
+  const { width } = useKWindow();
+  if (Platform.OS === 'web' && width >= 900) return <WebSettings />;
+  return <MobileSettingsScreen />;
+}
+
+function MobileSettingsScreen() {
   const { t } = useTranslation();
   const router = useRouter();
   const { user, profile, setProfile, reset } = useAuthStore();

@@ -1,17 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 import { View, Text, TextInput, Pressable, ScrollView, StyleSheet, ActivityIndicator } from 'react-native';
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import { FONTS } from '@/constants/typography';
 import { Alert } from '@/utils/alert';
 import { useAddMemo, useDeleteMemo, useDoneMemos, useMarkMemoDone, useMarkMemoPending, usePendingMemos } from '@/hooks/useMemos';
 import { Memo, MemoPriority } from '@/types';
-import { MEMO_VIEWS, MemoView, PRIORITIES, PRIORITY_ACCENT, PRIORITY_LABELS } from './model';
+import { PRIORITIES, PRIORITY_ACCENT, PRIORITY_LABELS } from './model';
 import { CorkView } from './CorkView';
-import { LineView } from './LineView';
-import { NotebookView } from './NotebookView';
 
 const NUIT = '#0F2240';
-const VIEW_STORE = 'kaza_memo_view';
 
 export function WebMemo() {
   const { data: pending, isLoading, isError, refetch } = usePendingMemos();
@@ -22,16 +18,11 @@ export function WebMemo() {
   const remove = useDeleteMemo();
   const [text, setText] = useState('');
   const [priority, setPriority] = useState<MemoPriority>('normal');
-  const [view, setView] = useState<MemoView>('cork');
   const input = useRef<TextInput>(null);
 
   useEffect(() => {
-    AsyncStorage.getItem(VIEW_STORE).then((v) => {
-      if (v === 'cork' || v === 'line' || v === 'notebook') setView(v);
-    }).catch(() => {});
     setTimeout(() => input.current?.focus(), 50);
   }, []);
-  const chooseView = (v: MemoView) => { setView(v); AsyncStorage.setItem(VIEW_STORE, v).catch(() => {}); };
 
   const submit = () => {
     const t = text.trim();
@@ -108,19 +99,9 @@ export function WebMemo() {
             <Text style={st.centerText}>Impossible de charger le mémo.</Text>
             <Pressable onPress={() => refetch()} style={st.retry}><Text style={st.retryText}>Réessayer</Text></Pressable>
           </View>
-        ) : view === 'line' ? <LineView {...props} />
-          : view === 'notebook' ? <NotebookView {...props} />
-          : <CorkView {...props} />}
+        ) : <CorkView {...props} />}
       </ScrollView>
 
-      <View style={st.switcher}>
-        <Text style={st.switchLabel}>Version à tester :</Text>
-        {MEMO_VIEWS.map((v) => (
-          <Pressable key={v.key} onPress={() => chooseView(v.key)} style={[st.switchBtn, view === v.key && st.switchOn]}>
-            <Text style={[st.switchText, view === v.key && { color: '#FFFFFF' }]}>{v.label}</Text>
-          </Pressable>
-        ))}
-      </View>
     </View>
   );
 }
@@ -143,12 +124,4 @@ const st = StyleSheet.create({
   centerText: { fontFamily: FONTS.readable, fontSize: 15, color: '#6B6355' },
   retry: { backgroundColor: NUIT, borderRadius: 8, paddingHorizontal: 16, height: 36, justifyContent: 'center' },
   retryText: { fontFamily: FONTS.readableBold, color: '#FFFFFF' },
-  switcher: {
-    position: 'absolute', left: 16, bottom: 16, flexDirection: 'row', alignItems: 'center', gap: 4,
-    backgroundColor: '#FFFFFF', borderRadius: 10, padding: 5, paddingLeft: 12, boxShadow: '0 6px 20px rgba(15,34,64,0.18)',
-  } as any,
-  switchLabel: { fontFamily: FONTS.readable, fontSize: 12, color: '#5B6472', marginRight: 4 },
-  switchBtn: { paddingHorizontal: 10, paddingVertical: 6, borderRadius: 6 },
-  switchOn: { backgroundColor: NUIT },
-  switchText: { fontFamily: FONTS.readableBold, fontSize: 12, color: NUIT },
 });

@@ -1,13 +1,6 @@
 import { SECTIONS, Role, allowed } from '@/components/nav/web/model';
 import { TeamMember } from '@/types';
 
-export type RolesView = 'badges' | 'matrix' | 'tree';
-export const ROLES_VIEWS: { key: RolesView; label: string }[] = [
-  { key: 'badges', label: 'A · Badges' },
-  { key: 'matrix', label: 'B · Tableau des accès' },
-  { key: 'tree', label: 'C · Organigramme' },
-];
-
 export type MemberRole = TeamMember['role'];
 
 export const ROLE_INFO: Record<Role, { label: string; plural: string; icon: string; color: string; tint: string; summary: string }> = {

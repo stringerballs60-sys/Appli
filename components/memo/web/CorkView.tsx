@@ -5,7 +5,7 @@ import { Memo, MemoPriority } from '@/types';
 import { MemoViewProps, PRIORITY_LABELS, ago } from './model';
 
 const PAPER: Record<MemoPriority, string> = { urgent: '#FBE1D9', normal: '#FFF6D6', info: '#E2EDF6' };
-const PIN: Record<MemoPriority, string> = { urgent: '#C0392B', normal: '#0F2240', info: '#3E6E9C' };
+const PIN: Record<MemoPriority, string> = { urgent: '#C0392B', normal: '#C9A227', info: '#3E6E9C' };
 const TILTS = [-2.2, 1.4, -0.8, 2, -1.6, 0.9, -2.6, 1.8];
 const ORDER: Record<MemoPriority, number> = { urgent: 0, normal: 1, info: 2 };
 
@@ -67,10 +67,10 @@ export function CorkView({ pending, done, onDone, onUndo, onDelete }: MemoViewPr
 
 const st = StyleSheet.create({
   wrap: { padding: 24, paddingTop: 12, gap: 18 },
-  board: { backgroundColor: '#C9A47A', borderRadius: 10, padding: 26, minHeight: 360, borderWidth: 10, borderColor: '#8C6A45', boxShadow: 'inset 0 2px 10px rgba(60,40,20,0.35)' } as any,
+  board: { backgroundColor: '#1E3354', borderRadius: 14, padding: 28, minHeight: 360, borderWidth: 8, borderColor: '#13284A', boxShadow: 'inset 0 2px 14px rgba(5,12,28,0.45), 0 1px 2px rgba(15,34,64,0.1)' } as any,
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 22 },
-  empty: { fontFamily: FONTS.readable, fontSize: 15, color: '#FFF8E8', textAlign: 'center', marginTop: 120 },
-  note: { width: 220, minHeight: 150, padding: 16, paddingTop: 22, borderRadius: 2, boxShadow: '0 6px 12px rgba(50,30,10,0.28), 0 1px 2px rgba(50,30,10,0.2)' } as any,
+  empty: { fontFamily: FONTS.readable, fontSize: 15, color: '#AEB9CD', textAlign: 'center', marginTop: 120 },
+  note: { width: 220, minHeight: 150, padding: 16, paddingTop: 22, borderRadius: 2, boxShadow: '0 8px 16px rgba(3,10,24,0.45), 0 1px 2px rgba(3,10,24,0.3)' } as any,
   pin: { position: 'absolute', top: 7, left: '50%', marginLeft: -6, width: 12, height: 12, borderRadius: 6, boxShadow: '0 2px 2px rgba(0,0,0,0.35)' } as any,
   tag: { fontFamily: FONTS.readableBold, fontSize: 11, letterSpacing: 0.6, textTransform: 'uppercase', marginBottom: 4 },
   text: { fontFamily: FONTS.readable, fontSize: 15, color: '#2A2418', lineHeight: 21, flex: 1 },
